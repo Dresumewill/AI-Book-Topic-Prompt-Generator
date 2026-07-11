@@ -1,0 +1,55 @@
+// Phase 3: persistence + auth. The app runs without this (client store handles
+// saved items). Wire it up when you want multi-device dashboards and login.
+//
+//   npx prisma generate && npx prisma db push
+//
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  name      String?
+  image     String?
+  createdAt DateTime   @default(now())
+  topics    SavedTopic[]
+  prompts   SavedPrompt[]
+  searches  Search[]
+}
+
+model Search {
+  id        String   @id @default(cuid())
+  niche     String
+  country   String?
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SavedTopic {
+  id            String   @id @default(cuid())
+  topic         String
+  angle         String?
+  audience      String?
+  heat          Int      @default(0)
+  overallScore  Int?
+  data          Json     // full BookTopic snapshot (keywords, scores, monetization)
+  createdAt     DateTime @default(now())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SavedPrompt {
+  id        String   @id @default(cuid())
+  topic     String
+  prompt    String   @db.Text
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
